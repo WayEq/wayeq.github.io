@@ -69,6 +69,15 @@
       font-size: 0.85em;
       cursor: pointer;
     }
+    .hide-btn {
+      margin-left: 10px;
+      color: #bbb;
+      font-size: 0.85em;
+      cursor: pointer;
+    }
+    .hide-btn:hover {
+      color: #c00;
+    }
     .controls {
       margin-bottom: 20px;
       text-align: center;
@@ -107,12 +116,13 @@
   const HN = 'https://hacker-news.firebaseio.com/v0';
   const SEEN_KEY = 'hn-seen';
   const SEEN_TTL = 30 * 24 * 3600 * 1000; // forget clicks after 30 days
+  const HIDDEN_KEY = 'hn-hidden';
   let allStories = [];
 
   // Clicked story ids -> timestamp, kept in localStorage.
-  function loadSeen() {
+  function loadSeen(key = SEEN_KEY) {
     try {
-      const seen = JSON.parse(localStorage.getItem(SEEN_KEY)) || {};
+      const seen = JSON.parse(localStorage.getItem(key)) || {};
       const cutoff = Date.now() - SEEN_TTL;
       for (const id in seen) if (seen[id] < cutoff) delete seen[id];
       return seen;
@@ -121,6 +131,14 @@
     }
   }
   const seen = loadSeen();
+  // Hidden story ids -> timestamp, same format and TTL as seen.
+  const hidden = loadSeen(HIDDEN_KEY);
+
+  function hideStory(story) {
+    hidden[story.id] = Date.now();
+    try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(hidden)); } catch (e) {}
+    render();
+  }
 
   function markSeen(story, listItem) {
     seen[story.id] = Date.now();
@@ -192,7 +210,7 @@
       newest: (a, b) => b.time - a.time,
     };
     const stories = allStories
-      .filter(s => (s.descendants || 0) >= minComments)
+      .filter(s => (s.descendants || 0) >= minComments && !hidden[s.id])
       .sort(sorters[sortBy]);
 
     for (const story of stories) {
@@ -243,6 +261,13 @@
         both.addEventListener('click', () => window.open(commentsUrl(story), '_blank'));
       }
       listItem.appendChild(both);
+
+      const hideBtn = document.createElement('span');
+      hideBtn.className = 'hide-btn';
+      hideBtn.textContent = '[hide]';
+      hideBtn.title = 'Hide this story';
+      hideBtn.addEventListener('click', () => hideStory(story));
+      listItem.appendChild(hideBtn);
 
       if (document.getElementById('showTopComment').checked) {
         const topComment = document.createElement('div');
