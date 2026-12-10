@@ -300,6 +300,9 @@
   document.getElementById('showTopComment').addEventListener('change', render);
 
   loadStories();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') loadStories();
+  });
 </script>
 
 </body>
