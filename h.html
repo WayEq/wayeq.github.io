@@ -106,6 +106,7 @@
     <option value="newest">Newest</option>
   </select>
   <label style="margin-left: 15px;"><input type="checkbox" id="showTopComment"> Top comment</label>
+  <label style="margin-left: 15px;"><input type="checkbox" id="hideRead"> Hide already read</label>
 </div>
 
 <p class="loading">Loading stories...</p>
@@ -200,6 +201,7 @@
   function render() {
     const minComments = parseInt(document.getElementById('commentFilter').value);
     const sortBy = document.getElementById('sortBy').value;
+    const hideRead = document.getElementById('hideRead').checked;
     const storiesList = document.getElementById('stories');
     const loadingText = document.querySelector('.loading');
     storiesList.innerHTML = '';
@@ -210,7 +212,7 @@
       newest: (a, b) => b.time - a.time,
     };
     const stories = allStories
-      .filter(s => (s.descendants || 0) >= minComments && !hidden[s.id])
+      .filter(s => (s.descendants || 0) >= minComments && !hidden[s.id] && !(hideRead && seen[s.id]))
       .sort(sorters[sortBy]);
 
     for (const story of stories) {
@@ -290,7 +292,7 @@
     if (stories.length > 0) {
       loadingText.style.display = 'none';
     } else {
-      loadingText.textContent = 'No stories with the specified minimum comments found.';
+      loadingText.textContent = 'No stories match the current filters.';
       loadingText.style.display = 'block';
     }
   }
@@ -298,6 +300,7 @@
   document.getElementById('commentFilter').addEventListener('change', render);
   document.getElementById('sortBy').addEventListener('change', render);
   document.getElementById('showTopComment').addEventListener('change', render);
+  document.getElementById('hideRead').addEventListener('change', render);
 
   loadStories();
   document.addEventListener('visibilitychange', () => {
